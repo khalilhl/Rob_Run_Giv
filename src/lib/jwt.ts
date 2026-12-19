@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import type { UserRole } from '@/models/User';
+import { ServerConfigError } from './config-error';
 
 export const SESSION_COOKIE_NAME = 'rr_session';
 export const DEVICE_COOKIE_NAME = 'rr_device_id';
@@ -15,7 +16,7 @@ function getJwtKey(secretName: 'JWT_SECRET' | 'DEVICE_SECRET'): Uint8Array {
     return new TextEncoder().encode(raw);
   }
   if (process.env.NODE_ENV === 'production') {
-    throw new Error(`Missing or weak ${secretName} environment variable.`);
+    throw new ServerConfigError(`Missing or weak ${secretName} environment variable.`);
   }
   return new TextEncoder().encode(
     `dev-only-insecure-secret-change-in-production-rrg-${secretName}`

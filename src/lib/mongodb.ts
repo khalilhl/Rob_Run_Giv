@@ -28,21 +28,28 @@ export async function connectDB(): Promise<typeof mongoose> {
     return cached.conn;
   }
 
-  if (!cached.promise) {
-    mongoose.set('strictQuery', true);
-
-    cached.promise = mongoose
-      .connect(uri, {
-        bufferCommands: false,
-        maxPoolSize: 10,
-        serverSelectionTimeoutMS: 10000,
-      })
-      .then((m) => m)
-      .catch((err) => {
-        cached.promise = null;
-        throw err;
-      });
+  // Connection is still being established by another request: reuse its promise.
+  if (cached.promise && mongoose.connection.readyState === 2) {
+    cached.conn = await cached.promise;
+    return cached.conn;
   }
+
+  // No live connection (cold start, dropped connection, or stale resolved promise):
+  // always (re)open a fresh connection instead of awaiting a stale promise.
+  mongoose.set('strictQuery', true);
+
+  cached.promise = mongoose
+    .connect(uri, {
+      bufferCommands: false,
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 10000,
+    })
+    .then((m) => m)
+    .catch((err) => {
+      cached.promise = null;
+      cached.conn = null;
+      throw err;
+    });
 
   cached.conn = await cached.promise;
   return cached.conn;

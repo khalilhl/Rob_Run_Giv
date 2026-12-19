@@ -1,13 +1,18 @@
 import crypto from 'crypto';
 import type { NextRequest } from 'next/server';
+import { ServerConfigError } from './config-error';
 
 const FALLBACK_DEV_SECRET = 'dev-only-insecure-secret-change-in-production-rrg';
+
+export { ServerConfigError };
 
 function getSecret(envName: 'JWT_SECRET' | 'DEVICE_SECRET'): string {
   const value = process.env[envName];
   if (value && value.length >= 16) return value;
   if (process.env.NODE_ENV === 'production') {
-    throw new Error(`Missing or weak ${envName} environment variable (min 16 characters).`);
+    throw new ServerConfigError(
+      `Missing or weak ${envName} environment variable (min 16 characters).`
+    );
   }
   return `${FALLBACK_DEV_SECRET}-${envName}`;
 }

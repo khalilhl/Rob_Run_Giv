@@ -12,53 +12,53 @@ import {
   resolveClientIdentity,
 } from '@/lib/anticheat';
 import { checkRateLimit } from '@/lib/rateLimit';
-import { verifyCsrfOrigin } from '@/lib/security';
+import { ServerConfigError, verifyCsrfOrigin } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
-  if (!verifyCsrfOrigin(req)) {
-    return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  }
-
-  const identity = await resolveClientIdentity(req);
-
-  // Rate limit registrations per IP and per device (8 attempts / 15 min)
-  const ipRl = await checkRateLimit(`reg:ip:${identity.ipHash}`, 8, 15 * 60);
-  const devRl = await checkRateLimit(`reg:dev:${identity.deviceIdHash}`, 5, 15 * 60);
-  if (!ipRl.allowed || !devRl.allowed) {
-    await AntiCheatEvent.create({
-      type: 'RATE_LIMIT_HIT',
-      severity: 'medium',
-      deviceIdHash: identity.deviceIdHash,
-      ipHash: identity.ipHash,
-      maskedIp: identity.maskedIp,
-      details: 'Registration rate limit exceeded.',
-    }).catch(() => {});
-
-    return NextResponse.json(
-      { error: 'Too many registration attempts. Please try again later.' },
-      { status: 429 }
-    );
-  }
-
-  let rawBody: unknown;
   try {
-    rawBody = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
-  }
+    if (!verifyCsrfOrigin(req)) {
+      return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
+    }
 
-  const parsed = registerSchema.safeParse(stripDangerousKeys(rawBody));
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message || 'Invalid registration data.' },
-      { status: 400 }
-    );
-  }
+    const identity = await resolveClientIdentity(req);
 
-  const { username, email, password } = parsed.data;
-  const usernameLower = username.toLowerCase();
+    // Rate limit registrations per IP and per device (8 attempts / 15 min)
+    const ipRl = await checkRateLimit(`reg:ip:${identity.ipHash}`, 8, 15 * 60);
+    const devRl = await checkRateLimit(`reg:dev:${identity.deviceIdHash}`, 5, 15 * 60);
+    if (!ipRl.allowed || !devRl.allowed) {
+      await AntiCheatEvent.create({
+        type: 'RATE_LIMIT_HIT',
+        severity: 'medium',
+        deviceIdHash: identity.deviceIdHash,
+        ipHash: identity.ipHash,
+        maskedIp: identity.maskedIp,
+        details: 'Registration rate limit exceeded.',
+      }).catch(() => {});
 
-  try {
+      return NextResponse.json(
+        { error: 'Too many registration attempts. Please try again later.' },
+        { status: 429 }
+      );
+    }
+
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 });
+    }
+
+    const parsed = registerSchema.safeParse(stripDangerousKeys(rawBody));
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid registration data.' },
+        { status: 400 }
+      );
+    }
+
+    const { username, email, password } = parsed.data;
+    const usernameLower = username.toLowerCase();
+
     await connectDB();
 
     const [existingEmail, existingUsername] = await Promise.all([
@@ -120,6 +120,13 @@ export async function POST(req: NextRequest) {
     attachDeviceCookieIfNew(res, identity);
     return res;
   } catch (err: unknown) {
+    if (err instanceof ServerConfigError) {
+      console.error('Register configuration error:', err.message);
+      return NextResponse.json(
+        { error: 'Server configuration error. Please contact the site administrator.' },
+        { status: 500 }
+      );
+    }
     const mongoErr = err as { code?: number };
     if (mongoErr?.code === 11000) {
       return NextResponse.json(

@@ -32,9 +32,12 @@ function LoginForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        user?: { username: string; role: string };
+      };
 
-      if (!res.ok) {
+      if (!res.ok || !data.user) {
         setError(data.error || 'Failed to sign in.');
         toast.error(data.error || 'Failed to sign in.');
         return;
