@@ -90,10 +90,10 @@ async function run() {
     const startDate = new Date();
     const endDate = new Date(startDate.getTime() + 48 * 60 * 60 * 1000);
     const created = await Giveaway.create({
-      title: 'Roblox Run Account Giveaway #1',
+      title: 'Rob Run Account Giveaway #1',
       description:
         'Register a free account and click JOIN GIVEAWAY to place your username on the live spinning wheel. Winner is chosen automatically after 48 hours using a cryptographically secure server-side draw.',
-      prizeDetails: 'Verified Roblox Run Account — full secure handoff to winner',
+      prizeDetails: 'Verified Rob Run Account — full secure handoff to winner',
       startDate,
       endDate,
       status: 'active',

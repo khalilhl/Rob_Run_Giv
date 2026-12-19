@@ -214,7 +214,7 @@ export function WinnerChat({
             <p className="text-sm font-medium text-slate-300">No messages yet</p>
             <p className="text-xs text-slate-500 max-w-xs">
               {viewerRole === 'admin'
-                ? `Send a message to ${winnerUsername} to coordinate their Roblox Run account delivery.`
+                ? `Send a message to ${winnerUsername} to coordinate their Rob Run account delivery.`
                 : 'Congratulations on winning! Send a message here to coordinate prize delivery with the admin team.'}
             </p>
           </div>

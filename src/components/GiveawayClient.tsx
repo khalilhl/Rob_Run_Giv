@@ -238,7 +238,7 @@ export function GiveawayClient({
             className="inline-flex items-center gap-2 rounded-full border border-neon-purple/40 bg-neon-purple/10 px-4 py-1.5 text-xs font-display font-semibold tracking-[0.2em] uppercase text-purple-200 mb-6"
           >
             <Sparkles className="w-3.5 h-3.5 text-neon-cyan" />
-            Official 48-Hour Roblox Run Giveaway
+            Official 48-Hour Rob Run Giveaway
           </motion.div>
 
           <motion.h1
@@ -247,7 +247,7 @@ export function GiveawayClient({
             transition={{ duration: 0.5, delay: 0.05 }}
             className="font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.05]"
           >
-            <span className="neon-text">WIN A ROBLOX RUN ACCOUNT!</span>
+            <span className="neon-text">WIN A ROB RUN ACCOUNT!</span>
           </motion.h1>
 
           <motion.p
@@ -466,7 +466,7 @@ export function GiveawayClient({
             How It <span className="neon-text">Works</span>
           </h2>
           <p className="mt-2 text-slate-400 text-sm sm:text-base">
-            Fair, transparent, and fully automated 48-hour Roblox Run drops.
+            Fair, transparent, and fully automated 48-hour Rob Run drops.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

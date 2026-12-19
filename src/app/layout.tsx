@@ -25,9 +25,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'RunVault — Roblox Run Account Giveaways',
+  title: 'RunVault — Rob Run Account Giveaways',
   description:
-    'Enter 48-hour Roblox Run account giveaways featuring a live participant spinning wheel, cryptographically fair server-side winner selection, and anti-cheat protection.',
+    'Enter 48-hour Rob Run account giveaways featuring a live participant spinning wheel, cryptographically fair server-side winner selection, and anti-cheat protection.',
 };
 
 export default function RootLayout({

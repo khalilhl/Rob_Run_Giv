@@ -71,7 +71,7 @@ function LoginForm() {
           </div>
           <h1 className="font-display text-3xl font-extrabold text-white">Welcome Back</h1>
           <p className="mt-1.5 text-sm text-slate-400">
-            Sign in to join active 48-hour Roblox Run giveaways.
+            Sign in to join active 48-hour Rob Run giveaways.
           </p>
 
           {error && (

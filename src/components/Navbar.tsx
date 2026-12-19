@@ -52,7 +52,7 @@ export function Navbar() {
               RUN<span className="neon-text">VAULT</span>
             </span>
             <span className="block text-[10px] font-mono tracking-[0.22em] text-slate-400 uppercase">
-              Roblox Giveaways
+              Rob Run Giveaways
             </span>
           </div>
         </Link>

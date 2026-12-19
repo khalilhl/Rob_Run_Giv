@@ -142,12 +142,12 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Create giveaway form
-  const [title, setTitle] = useState('Roblox Run Account Drop');
+  const [title, setTitle] = useState('Rob Run Account Drop');
   const [description, setDescription] = useState(
-    'Join our 48-hour Roblox Run account giveaway! Your username appears live on the spinning wheel and the winner is chosen by our secure server-side CSPRNG.'
+    'Join our 48-hour Rob Run account giveaway! Your username appears live on the spinning wheel and the winner is chosen by our secure server-side CSPRNG.'
   );
   const [prizeDetails, setPrizeDetails] = useState(
-    'Verified Roblox Run Account + Full Access Transfer'
+    'Verified Rob Run Account + Full Access Transfer'
   );
   const [durationHours, setDurationHours] = useState(48);
   const [creating, setCreating] = useState(false);

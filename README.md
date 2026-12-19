@@ -1,6 +1,6 @@
-# RunVault — Roblox Run Giveaway Platform
+# RunVault — Rob Run Giveaway Platform
 
-A modern, full-stack **Next.js + TypeScript + Tailwind CSS + Framer Motion + MongoDB Atlas** giveaway platform dedicated to **Roblox Run accounts**, featuring:
+A modern, full-stack **Next.js + TypeScript + Tailwind CSS + Framer Motion + MongoDB Atlas** giveaway platform dedicated to **Rob Run accounts**, featuring:
 
 - **Real Participant Name Spinning Wheel (Option A)** rendered on high-DPI HTML5 Canvas with Web Audio tick sounds, neon rim lights, confetti celebration, and deterministic landing strictly matching the **server-selected CSPRNG winner**.
 - **Automated 48-Hour Giveaway Ending** powered by atomic MongoDB transitions, lazy server verification, and a secured **Vercel Cron** job (`vercel.json` → `/api/cron/process-giveaways`).
