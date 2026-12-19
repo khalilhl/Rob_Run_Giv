@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-void text-slate-100 font-sans antialiased overflow-x-hidden;
+    background-image:
+      radial-gradient(ellipse 80% 55% at 50% -15%, rgba(124, 58, 237, 0.34), transparent 70%),
+      radial-gradient(ellipse 60% 45% at 90% 25%, rgba(6, 182, 212, 0.14), transparent 70%),
+      radial-gradient(ellipse 55% 45% at 8% 75%, rgba(59, 130, 246, 0.16), transparent 70%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-space-grotesk), sans-serif;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-cosmic/55 backdrop-blur-xl border border-white/10 rounded-2xl shadow-glass;
+  }
+
+  .glass-card-hover {
+    @apply glass-card transition-all duration-300 hover:border-neon-purple/45 hover:shadow-glow-purple;
+  }
+
+  .neon-btn {
+    @apply relative inline-flex items-center justify-center gap-2 font-display font-bold tracking-wide text-white rounded-xl px-6 py-3.5 transition-all duration-200 overflow-hidden cursor-pointer select-none disabled:opacity-55 disabled:cursor-not-allowed;
+    background: linear-gradient(135deg, #a855f7 0%, #6366f1 50%, #06b6d4 100%);
+    background-size: 180% 180%;
+    box-shadow: 0 0 26px -4px rgba(168, 85, 247, 0.65), 0 0 12px -2px rgba(6, 182, 212, 0.45);
+  }
+
+  .neon-btn:hover:not(:disabled) {
+    background-position: 100% 50%;
+    transform: translateY(-1px) scale(1.01);
+    box-shadow: 0 0 36px -2px rgba(168, 85, 247, 0.8), 0 0 22px -2px rgba(6, 182, 212, 0.6);
+  }
+
+  .neon-btn:active:not(:disabled) {
+    transform: translateY(0px) scale(0.99);
+  }
+
+  .ghost-btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium text-slate-200 rounded-xl px-5 py-2.5 border border-white/15 bg-white/5 hover:bg-white/10 hover:border-neon-cyan/50 transition-all duration-200;
+  }
+
+  .gaming-input {
+    @apply w-full rounded-xl bg-void/75 border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 outline-none transition-all duration-200 focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/30;
+  }
+
+  .neon-text {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, #e9d5ff 0%, #a855f7 38%, #38bdf8 72%, #22d3ee 100%);
+  }
+
+  .status-pill-active {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tracking-wider uppercase border border-emerald-400/40 bg-emerald-500/15 text-emerald-300;
+  }
+
+  .status-pill-finished {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tracking-wider uppercase border border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-300;
+  }
+}
+
+/* Subtle grid overlay */
+.cyber-grid {
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #05050a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #7c3aed, #06b6d4);
+  border-radius: 999px;
+}
