@@ -12,6 +12,7 @@ import {
   resolveClientIdentity,
 } from '@/lib/anticheat';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { getBlockStatus, recordBlockedAttempt } from '@/lib/blocking';
 import { ServerConfigError, verifyCsrfOrigin } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
@@ -60,6 +61,23 @@ export async function POST(req: NextRequest) {
     const usernameLower = username.toLowerCase();
 
     await connectDB();
+
+    const blockStatus = await getBlockStatus(identity.deviceIdHash, identity.ipHash);
+    if (blockStatus.blocked) {
+      await recordBlockedAttempt({
+        deviceIdHash: identity.deviceIdHash,
+        ipHash: identity.ipHash,
+        maskedIp: identity.maskedIp,
+        reason: blockStatus.reason,
+        path: 'register',
+      });
+      const blockedRes = NextResponse.json(
+        { error: blockStatus.reason || 'This device or network has been blocked.' },
+        { status: 403 }
+      );
+      attachDeviceCookieIfNew(blockedRes, identity);
+      return blockedRes;
+    }
 
     const [existingEmail, existingUsername] = await Promise.all([
       User.findOne({ email }).select('_id').lean(),

@@ -61,10 +61,10 @@ export async function GET(req: NextRequest) {
     const [hydratedUsers, flaggedUsers, recentEvents, flaggedParticipations] =
       await Promise.all([
         User.find({ _id: { $in: Array.from(allUserIds) } })
-          .select('_id username email isFlagged flagReason createdAt')
+          .select('_id username email isFlagged flagReason isBlocked blockReason createdAt')
           .lean(),
         User.find({ isFlagged: true })
-          .select('_id username email flagReason lastMaskedIp lastDeviceIdHash createdAt')
+          .select('_id username email flagReason isBlocked blockReason lastMaskedIp lastDeviceIdHash createdAt')
           .sort({ createdAt: -1 })
           .limit(50)
           .lean(),
@@ -84,6 +84,8 @@ export async function GET(req: NextRequest) {
           email: u.email,
           isFlagged: Boolean(u.isFlagged),
           flagReason: u.flagReason || '',
+          isBlocked: Boolean(u.isBlocked),
+          blockReason: u.blockReason || '',
           createdAt: new Date(u.createdAt).toISOString(),
         },
       ])
@@ -91,6 +93,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       multiAccountDevices: multiAccountDevices.map((d) => ({
+        deviceIdHash: String(d._id),
         deviceHashShort: String(d._id).slice(0, 12),
         accountCount: d.accountCount,
         maskedIps: d.maskedIps,
@@ -100,6 +103,7 @@ export async function GET(req: NextRequest) {
           .filter(Boolean),
       })),
       sharedIps: sharedIps.map((ip) => ({
+        ipHash: String(ip._id),
         ipHashShort: String(ip._id).slice(0, 12),
         maskedIp: ip.maskedIp || 'masked',
         accountCount: ip.accountCount,
@@ -113,6 +117,8 @@ export async function GET(req: NextRequest) {
         username: u.username,
         email: u.email,
         flagReason: u.flagReason || '',
+        isBlocked: Boolean(u.isBlocked),
+        blockReason: u.blockReason || '',
         lastMaskedIp: u.lastMaskedIp || 'masked',
         deviceHashShort: u.lastDeviceIdHash ? u.lastDeviceIdHash.slice(0, 10) : '—',
         createdAt: new Date(u.createdAt).toISOString(),

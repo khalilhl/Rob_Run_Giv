@@ -29,6 +29,7 @@ type TabKey = 'giveaways' | 'participants' | 'users' | 'anticheat' | 'chat';
 interface AdminStats {
   totalUsers: number;
   flaggedUsersCount: number;
+  blockedUsersCount: number;
   totalGiveaways: number;
   activeGiveawaysCount: number;
   finishedGiveawaysCount: number;
@@ -69,6 +70,8 @@ interface AdminUser {
   role: 'user' | 'admin';
   isFlagged: boolean;
   flagReason: string;
+  isBlocked: boolean;
+  blockReason: string;
   lastMaskedIp: string;
   participationsCount: number;
   createdAt: string;
@@ -90,20 +93,31 @@ interface AdminParticipant {
   joinedAt: string;
 }
 
+interface AntiCheatAccount {
+  id: string;
+  username: string;
+  email: string;
+  isFlagged: boolean;
+  isBlocked?: boolean;
+  blockReason?: string;
+}
+
 interface AntiCheatReport {
   multiAccountDevices: {
+    deviceIdHash: string;
     deviceHashShort: string;
     accountCount: number;
     maskedIps: string[];
     lastSeen: string;
-    accounts: { id: string; username: string; email: string; isFlagged: boolean }[];
+    accounts: AntiCheatAccount[];
   }[];
   sharedIps: {
+    ipHash: string;
     ipHashShort: string;
     maskedIp: string;
     accountCount: number;
     latestAccount: string;
-    accounts: { id: string; username: string; email: string; isFlagged: boolean }[];
+    accounts: AntiCheatAccount[];
   }[];
   flaggedParticipations: {
     id: string;
@@ -297,6 +311,72 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
     await Promise.all([loadOverview(), loadParticipants(), loadAntiCheat()]);
   };
 
+  const handleUserBlockAction = async (user: AdminUser, action: 'block' | 'unblock') => {
+    let reason = '';
+    if (action === 'block') {
+      const answer = window.prompt(
+        `Reason for blocking "${user.username}"? Every device linked to this account will also be blacklisted, so the block survives VPN/IP changes.`,
+        'Multi-account abuse'
+      );
+      if (answer === null) return;
+      reason = answer;
+    } else if (!window.confirm(`Unblock "${user.username}" and release their devices?`)) {
+      return;
+    }
+
+    const res = await fetch(`/api/admin/users/${user.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, reason }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(data.error || 'Action failed.');
+      return;
+    }
+    toast.success(data.message || 'Account updated.');
+    await Promise.all([loadOverview(), loadAntiCheat()]);
+  };
+
+  const handleBlockCluster = async (
+    type: 'device' | 'ip',
+    hash: string,
+    userIds: string[],
+    label: string
+  ) => {
+    const confirmed = window.confirm(
+      `Block all ${userIds.length} account(s) in ${label}?\n\nEvery device linked to these accounts will also be blacklisted, so they stay blocked even after changing IP with a VPN.`
+    );
+    if (!confirmed) return;
+
+    const answer = window.prompt(
+      'Reason for this block:',
+      type === 'device'
+        ? 'Multiple accounts detected on the same device.'
+        : 'Multiple accounts detected on the same IP address.'
+    );
+    if (answer === null) return;
+
+    const res = await fetch('/api/admin/anti-cheat/block', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type,
+        userIds,
+        deviceIdHash: type === 'device' ? hash : undefined,
+        ipHash: type === 'ip' ? hash : undefined,
+        reason: answer,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(data.error || 'Failed to block cluster.');
+      return;
+    }
+    toast.success(data.message || 'Cluster blocked.');
+    await Promise.all([loadOverview(), loadParticipants(), loadAntiCheat()]);
+  };
+
   if (loading && !stats) {
     return <LoadingSpinner label="Loading admin command center..." />;
   }
@@ -334,7 +414,7 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
               {stats.totalUsers}
             </div>
             <div className="mt-1 text-xs text-slate-500">
-              {stats.flaggedUsersCount} flagged
+              {stats.flaggedUsersCount} flagged • {stats.blockedUsersCount} blocked
             </div>
           </div>
 
@@ -718,6 +798,7 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
                   <th className="py-3 pr-4">Entries</th>
                   <th className="py-3 pr-4">Masked IP</th>
                   <th className="py-3 pr-4">Flag</th>
+                  <th className="py-3 pr-4">Status</th>
                   <th className="py-3">Joined</th>
                 </tr>
               </thead>
@@ -749,6 +830,36 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
                         <span className="text-emerald-400 text-[11px]">Clean</span>
                       )}
                     </td>
+                    <td className="py-3 pr-4">
+                      {u.role === 'admin' ? (
+                        <span className="text-slate-500 text-[11px]">Protected</span>
+                      ) : u.isBlocked ? (
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="text-rose-300 text-[11px] font-semibold"
+                            title={u.blockReason}
+                          >
+                            Blocked
+                          </span>
+                          <button
+                            onClick={() => void handleUserBlockAction(u, 'unblock')}
+                            className="p-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                            title="Unblock account and release devices"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => void handleUserBlockAction(u, 'block')}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-rose-200 hover:bg-rose-500/20"
+                          title="Block account and every device it used (works even after VPN changes)"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          Block
+                        </button>
+                      )}
+                    </td>
                     <td className="py-3 font-mono text-slate-400">{formatDate(u.createdAt)}</td>
                   </tr>
                 ))}
@@ -765,9 +876,11 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
             <ShieldCheck className="w-5 h-5 text-cyan-300 shrink-0 mt-0.5" />
             <div>
               <strong>Human Review Policy:</strong> Multiple legitimate users (families, dorms,
-              schools) can share the same IP address. Shared IPs are flagged for review only and
-              never automatically banned. Device-linked duplicate entries in the same giveaway are
-              blocked strictly server-side.
+              schools) can share the same IP address, so shared IPs are flagged for review only.
+              When you confirm abuse, <strong>Block all</strong> blacklists every account plus the
+              hashed device cookie of each one — the device hash stays identical after an IP/VPN
+              change, so the block keeps working. Blocked visitors are rejected on login, register
+              and giveaway join.
             </div>
           </div>
 
@@ -791,9 +904,26 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
                         <span className="font-mono text-rose-300 font-semibold">
                           Device #{d.deviceHashShort}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 font-mono">
-                          {d.accountCount} accounts
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 font-mono">
+                            {d.accountCount} accounts
+                          </span>
+                          <button
+                            onClick={() =>
+                              void handleBlockCluster(
+                                'device',
+                                d.deviceIdHash,
+                                d.accounts.map((a) => a.id),
+                                `device #${d.deviceHashShort}`
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-rose-100 hover:bg-rose-500/25"
+                            title="Block every account on this device (device hash stays the same after a VPN change)"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            Block all
+                          </button>
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {d.accounts.map((a) => (
@@ -830,9 +960,26 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
                         <span className="font-mono text-amber-300 font-semibold">
                           {ip.maskedIp} (#{ip.ipHashShort})
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-mono">
-                          {ip.accountCount} accounts
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-mono">
+                            {ip.accountCount} accounts
+                          </span>
+                          <button
+                            onClick={() =>
+                              void handleBlockCluster(
+                                'ip',
+                                ip.ipHash,
+                                ip.accounts.map((a) => a.id),
+                                `IP ${ip.maskedIp}`
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-amber-100 hover:bg-amber-500/25"
+                            title="Block every account on this IP and blacklist the network hash"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            Block all
+                          </button>
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {ip.accounts.map((a) => (

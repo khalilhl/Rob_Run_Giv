@@ -11,6 +11,7 @@ import {
   resolveClientIdentity,
 } from '@/lib/anticheat';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { getBlockStatus, recordBlockedAttempt } from '@/lib/blocking';
 import { verifyCsrfOrigin } from '@/lib/security';
 import { isValidObjectId } from '@/lib/utils';
 
@@ -47,6 +48,23 @@ export async function POST(
 
   try {
     await connectDB();
+
+    const blockStatus = await getBlockStatus(identity.deviceIdHash, identity.ipHash);
+    if (blockStatus.blocked) {
+      await recordBlockedAttempt({
+        deviceIdHash: identity.deviceIdHash,
+        ipHash: identity.ipHash,
+        maskedIp: identity.maskedIp,
+        reason: blockStatus.reason,
+        path: `join:${giveawayId}`,
+      });
+      const blockedRes = NextResponse.json(
+        { error: blockStatus.reason || 'This device or network has been blocked.' },
+        { status: 403 }
+      );
+      attachDeviceCookieIfNew(blockedRes, identity);
+      return blockedRes;
+    }
 
     const giveaway = await Giveaway.findById(giveawayId);
     if (!giveaway) {

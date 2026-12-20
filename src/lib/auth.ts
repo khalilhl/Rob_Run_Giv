@@ -76,9 +76,9 @@ export async function getCurrentUserFromRequest(req: NextRequest): Promise<AuthU
 
   await connectDB();
   const user = await User.findById(payload.userId)
-    .select('_id username email role isFlagged flagReason createdAt')
+    .select('_id username email role isFlagged flagReason isBlocked createdAt')
     .lean();
-  if (!user) return null;
+  if (!user || user.isBlocked) return null;
 
   return {
     id: user._id.toString(),
@@ -100,9 +100,9 @@ export async function getCurrentUserFromCookies(): Promise<AuthUser | null> {
 
   await connectDB();
   const user = await User.findById(payload.userId)
-    .select('_id username email role isFlagged flagReason createdAt')
+    .select('_id username email role isFlagged flagReason isBlocked createdAt')
     .lean();
-  if (!user) return null;
+  if (!user || user.isBlocked) return null;
 
   return {
     id: user._id.toString(),

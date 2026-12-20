@@ -11,6 +11,7 @@ import {
   resolveClientIdentity,
 } from '@/lib/anticheat';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { getBlockStatus, recordBlockedAttempt } from '@/lib/blocking';
 import { ServerConfigError, verifyCsrfOrigin } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
@@ -57,9 +58,45 @@ export async function POST(req: NextRequest) {
 
     await connectDB();
 
+    const blockStatus = await getBlockStatus(identity.deviceIdHash, identity.ipHash);
+    if (blockStatus.blocked) {
+      await recordBlockedAttempt({
+        deviceIdHash: identity.deviceIdHash,
+        ipHash: identity.ipHash,
+        maskedIp: identity.maskedIp,
+        reason: blockStatus.reason,
+        path: 'login',
+      });
+      const blockedRes = NextResponse.json(
+        { error: blockStatus.reason || 'This device or network has been blocked.' },
+        { status: 403 }
+      );
+      attachDeviceCookieIfNew(blockedRes, identity);
+      return blockedRes;
+    }
+
     const user = await User.findOne({ email }).select('+passwordHash');
     if (!user) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
+    }
+
+    if (user.isBlocked) {
+      await recordBlockedAttempt({
+        deviceIdHash: identity.deviceIdHash,
+        ipHash: identity.ipHash,
+        maskedIp: identity.maskedIp,
+        reason: user.blockReason || 'Account blocked.',
+        path: 'login',
+      });
+      return NextResponse.json(
+        {
+          error:
+            user.blockReason
+              ? `This account has been blocked: ${user.blockReason}`
+              : 'This account has been blocked by an administrator.',
+        },
+        { status: 403 }
+      );
     }
 
     const valid = await bcrypt.compare(password, user.passwordHash);

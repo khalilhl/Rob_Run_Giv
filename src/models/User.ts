@@ -11,6 +11,10 @@ export interface IUser extends Document {
   role: UserRole;
   isFlagged: boolean;
   flagReason?: string;
+  isBlocked: boolean;
+  blockReason?: string;
+  blockedAt?: Date | null;
+  blockedBy?: mongoose.Types.ObjectId | null;
   lastIpHash?: string;
   lastMaskedIp?: string;
   lastDeviceIdHash?: string;
@@ -63,6 +67,25 @@ const UserSchema = new Schema<IUser>(
       type: String,
       default: '',
       maxlength: 300,
+    },
+    isBlocked: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    blockReason: {
+      type: String,
+      default: '',
+      maxlength: 300,
+    },
+    blockedAt: {
+      type: Date,
+      default: null,
+    },
+    blockedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
     lastIpHash: {
       type: String,

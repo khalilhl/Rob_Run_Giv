@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
     const [
       totalUsers,
       flaggedUsersCount,
+      blockedUsersCount,
       totalGiveaways,
       activeGiveawaysCount,
       totalParticipations,
@@ -33,6 +34,7 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       User.countDocuments(),
       User.countDocuments({ isFlagged: true }),
+      User.countDocuments({ isBlocked: true }),
       Giveaway.countDocuments(),
       Giveaway.countDocuments({ status: 'active' }),
       Participation.countDocuments(),
@@ -43,7 +45,7 @@ export async function GET(req: NextRequest) {
       }),
       Giveaway.find().sort({ createdAt: -1 }).limit(50).lean(),
       User.find()
-        .select('_id username email role isFlagged flagReason lastMaskedIp createdAt')
+        .select('_id username email role isFlagged flagReason isBlocked blockReason lastMaskedIp createdAt')
         .sort({ createdAt: -1 })
         .limit(200)
         .lean(),
@@ -84,6 +86,7 @@ export async function GET(req: NextRequest) {
       stats: {
         totalUsers,
         flaggedUsersCount,
+        blockedUsersCount,
         totalGiveaways,
         activeGiveawaysCount,
         finishedGiveawaysCount: Math.max(0, totalGiveaways - activeGiveawaysCount),
@@ -107,6 +110,8 @@ export async function GET(req: NextRequest) {
         role: u.role,
         isFlagged: Boolean(u.isFlagged),
         flagReason: u.flagReason || '',
+        isBlocked: Boolean(u.isBlocked),
+        blockReason: u.blockReason || '',
         lastMaskedIp: u.lastMaskedIp || '—',
         participationsCount: userCountMap.get(u._id.toString()) ?? 0,
         createdAt: new Date(u.createdAt).toISOString(),

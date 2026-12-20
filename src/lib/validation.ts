@@ -70,6 +70,21 @@ export const participantActionSchema = z.object({
   reason: z.string().trim().max(300).optional().default(''),
 });
 
+const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID.');
+
+export const blockUserSchema = z.object({
+  action: z.enum(['block', 'unblock']),
+  reason: z.string().trim().max(300).optional().default(''),
+});
+
+export const blockClusterSchema = z.object({
+  type: z.enum(['device', 'ip']),
+  userIds: z.array(objectIdSchema).min(1).max(100),
+  deviceIdHash: z.string().trim().min(32).max(128).optional(),
+  ipHash: z.string().trim().min(32).max(128).optional(),
+  reason: z.string().trim().max(300).optional().default(''),
+});
+
 export const winnerMessageSchema = z.object({
   body: z
     .string()

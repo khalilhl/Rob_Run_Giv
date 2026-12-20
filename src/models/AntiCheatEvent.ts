@@ -8,7 +8,11 @@ export type AntiCheatEventType =
   | 'RATE_LIMIT_HIT'
   | 'ADMIN_FLAG'
   | 'ADMIN_DISQUALIFY'
-  | 'ADMIN_REINSTATE';
+  | 'ADMIN_REINSTATE'
+  | 'ADMIN_BLOCK'
+  | 'ADMIN_UNBLOCK'
+  | 'ADMIN_BLOCK_CLUSTER'
+  | 'BLOCKED_IDENTIFIER_ATTEMPT';
 
 export interface IAntiCheatEvent extends Document {
   _id: mongoose.Types.ObjectId;
@@ -37,6 +41,10 @@ const AntiCheatEventSchema = new Schema<IAntiCheatEvent>(
         'ADMIN_FLAG',
         'ADMIN_DISQUALIFY',
         'ADMIN_REINSTATE',
+        'ADMIN_BLOCK',
+        'ADMIN_UNBLOCK',
+        'ADMIN_BLOCK_CLUSTER',
+        'BLOCKED_IDENTIFIER_ATTEMPT',
       ],
       index: true,
     },
