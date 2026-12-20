@@ -68,14 +68,14 @@ export function GiveawayClient({
   const [joining, setJoining] = useState(false);
   const [spinTrigger, setSpinTrigger] = useState(0);
   const [winnerModalOpen, setWinnerModalOpen] = useState(false);
+  const [winnerRevealed, setWinnerRevealed] = useState(false);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterSearch, setRosterSearch] = useState('');
 
-  const announcedGiveawayRef = useRef<string | null>(
-    initialGiveaway?.status === 'finished' ? initialGiveaway.id : null
-  );
+  // Tracks which finished giveaway we already auto-spun for.
+  const spunGiveawayRef = useRef<string | null>(null);
 
-  const refreshLiveData = useCallback(async (allowAutoSpin = false) => {
+  const refreshLiveData = useCallback(async () => {
     try {
       const res = await fetch('/api/giveaways', { cache: 'no-store' });
       if (!res.ok) return;
@@ -90,28 +90,40 @@ export function GiveawayClient({
       setParticipants(Array.isArray(data.participants) ? data.participants : []);
       setHasJoined(Boolean(data.userHasJoined));
       setRecentWinners(Array.isArray(data.recentWinners) ? data.recentWinners : []);
-
-      // If an active giveaway just transitioned to finished with a server winner, spin to them!
-      if (
-        allowAutoSpin &&
-        nextGiveaway &&
-        nextGiveaway.status === 'finished' &&
-        nextGiveaway.winnerUsername &&
-        announcedGiveawayRef.current !== nextGiveaway.id
-      ) {
-        announcedGiveawayRef.current = nextGiveaway.id;
-        setSpinTrigger((n) => n + 1);
-      }
     } catch {
       // Silent retry on next poll
     }
+  }, []);
+
+  // Whenever the featured giveaway is finished with a server-selected winner,
+  // spin the wheel first and only reveal the winner once the spin has landed.
+  // This also runs on initial page load for an already-finished giveaway.
+  useEffect(() => {
+    if (!giveaway || giveaway.status !== 'finished' || !giveaway.winnerUsername) {
+      setWinnerRevealed(false);
+      if (!giveaway || giveaway.status !== 'finished') {
+        spunGiveawayRef.current = null;
+      }
+      return;
+    }
+    if (spunGiveawayRef.current === giveaway.id) return;
+
+    spunGiveawayRef.current = giveaway.id;
+    setWinnerRevealed(false);
+    setWinnerModalOpen(false);
+    setSpinTrigger((n) => n + 1);
+  }, [giveaway]);
+
+  const handleSpinComplete = useCallback(() => {
+    setWinnerRevealed(true);
+    setWinnerModalOpen(true);
   }, []);
 
   // Poll every 12 seconds so new participants appear automatically on the wheel
   useEffect(() => {
     if (dbConfigMissing) return;
     const interval = window.setInterval(() => {
-      void refreshLiveData(true);
+      void refreshLiveData();
     }, 12000);
     return () => window.clearInterval(interval);
   }, [dbConfigMissing, refreshLiveData]);
@@ -119,7 +131,7 @@ export function GiveawayClient({
   // Also refresh join status when auth user changes
   useEffect(() => {
     if (!dbConfigMissing) {
-      void refreshLiveData(false);
+      void refreshLiveData();
     }
   }, [user?.id, dbConfigMissing, refreshLiveData]);
 
@@ -158,7 +170,7 @@ export function GiveawayClient({
           toast.warning('You have already joined this giveaway!');
         } else if (data.error === 'This giveaway has ended!') {
           toast.error('This giveaway has ended!');
-          await refreshLiveData(true);
+          await refreshLiveData();
         } else {
           toast.error(data.error || 'Could not join giveaway.');
         }
@@ -167,7 +179,7 @@ export function GiveawayClient({
 
       setHasJoined(true);
       toast.success(data.message || 'You are on the wheel! Good luck!');
-      await Promise.all([refreshLiveData(false), refreshAuth()]);
+      await Promise.all([refreshLiveData(), refreshAuth()]);
     } catch {
       toast.error('Network error while joining giveaway. Please try again.');
     } finally {
@@ -178,7 +190,7 @@ export function GiveawayClient({
   const handleCountdownExpire = useCallback(() => {
     // Ask server to atomically finalize & draw the winner
     window.setTimeout(() => {
-      void refreshLiveData(true);
+      void refreshLiveData();
     }, 600);
   }, [refreshLiveData]);
 
@@ -356,8 +368,8 @@ export function GiveawayClient({
                 </button>
               </div>
 
-              {/* Winner Banner if finished */}
-              {giveaway?.status === 'finished' && giveaway.winnerUsername && (
+              {/* Winner Banner: only revealed after the wheel spin has landed */}
+              {giveaway?.status === 'finished' && giveaway.winnerUsername && winnerRevealed && (
                 <button
                   type="button"
                   onClick={() => setWinnerModalOpen(true)}
@@ -453,7 +465,8 @@ export function GiveawayClient({
               winnerUsername={giveaway?.winnerUsername}
               status={giveaway?.status ?? 'active'}
               spinTrigger={spinTrigger}
-              onSpinComplete={() => setWinnerModalOpen(true)}
+              revealWinner={winnerRevealed}
+              onSpinComplete={handleSpinComplete}
             />
           </motion.div>
         </div>

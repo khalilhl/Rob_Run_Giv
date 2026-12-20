@@ -22,6 +22,8 @@ interface SpinningWheelProps {
   status: 'active' | 'finished';
   /** Increment this number to trigger a deterministic spin animation to `winnerUsername`. */
   spinTrigger?: number;
+  /** When false, the winner is kept hidden until the spin has landed (parent reveals after completion). */
+  revealWinner?: boolean;
   onSpinComplete?: (winnerUsername: string) => void;
 }
 
@@ -71,6 +73,7 @@ export function SpinningWheel({
   winnerUsername,
   status,
   spinTrigger = 0,
+  revealWinner = true,
   onSpinComplete,
 }: SpinningWheelProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -259,6 +262,7 @@ export function SpinningWheel({
 
           const isWinnerSlice =
             status === 'finished' &&
+            revealWinner &&
             !isSpinning &&
             winnerUsername &&
             slice.username.toLowerCase() === winnerUsername.toLowerCase();
@@ -321,14 +325,14 @@ export function SpinningWheel({
       ctx.font = '800 13px "Space Grotesk", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(status === 'finished' ? 'DONE' : 'LIVE', cx, cy - 5);
+      ctx.fillText(status === 'finished' && revealWinner ? 'DONE' : 'LIVE', cx, cy - 5);
       ctx.fillStyle = '#22d3ee';
       ctx.font = '600 9px "JetBrains Mono", monospace';
       ctx.fillText(`${participants.length} IN`, cx, cy + 11);
 
       ctx.restore();
     },
-    [visibleSlices, participants.length, status, winnerUsername, isSpinning]
+    [visibleSlices, participants.length, status, winnerUsername, isSpinning, revealWinner]
   );
 
   // Initial draw & redraw whenever participants update
@@ -354,14 +358,20 @@ export function SpinningWheel({
    */
   const startSpinToWinner = useCallback(
     (targetUsername: string) => {
-      if (visibleSlices.length === 0) return;
+      if (visibleSlices.length === 0) {
+        onSpinComplete?.(targetUsername);
+        return;
+      }
 
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
 
       const winnerIndex = visibleSlices.findIndex(
         (p) => p.username.toLowerCase() === targetUsername.toLowerCase()
       );
-      if (winnerIndex === -1) return;
+      if (winnerIndex === -1) {
+        onSpinComplete?.(targetUsername);
+        return;
+      }
 
       ensureAudioContext();
       setIsSpinning(true);
@@ -472,7 +482,7 @@ export function SpinningWheel({
               <Sparkles className="w-4 h-4 animate-pulse" />
               Passing: {highlightedName}
             </span>
-          ) : status === 'finished' && winnerUsername ? (
+          ) : status === 'finished' && winnerUsername && revealWinner ? (
             <span className="inline-flex items-center gap-2 text-amber-300 font-semibold">
               Winner: {winnerUsername}
             </span>
@@ -487,7 +497,7 @@ export function SpinningWheel({
         </div>
 
         <div className="flex items-center gap-2">
-          {status === 'finished' && winnerUsername && (
+          {status === 'finished' && winnerUsername && revealWinner && (
             <button
               type="button"
               disabled={isSpinning}
