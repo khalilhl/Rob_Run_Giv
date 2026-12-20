@@ -49,7 +49,7 @@ export const createGiveawaySchema = z.object({
     .trim()
     .max(300, 'Prize details must be at most 300 characters.')
     .optional()
-    .default('Verified Rob Run account delivered securely to the winner.'),
+    .default('Paid KLAR.GG key delivered free to the winner.'),
   durationHours: z
     .number()
     .finite()

@@ -25,9 +25,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'RunVault — Rob Run Account Giveaways',
+  title: 'RunVault — Free Paid KLAR.GG Key Giveaways',
   description:
-    'Enter 48-hour Rob Run account giveaways featuring a live participant spinning wheel, cryptographically fair server-side winner selection, and anti-cheat protection.',
+    'Enter 48-hour giveaways for paid KLAR.GG keys — 100% free. Live participant spinning wheel, cryptographically fair server-side winner selection, and anti-cheat protection.',
 };
 
 export default function RootLayout({

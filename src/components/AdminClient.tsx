@@ -142,12 +142,12 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
   const [statusFilter, setStatusFilter] = useState('all');
 
   // Create giveaway form
-  const [title, setTitle] = useState('Rob Run Account Drop');
+  const [title, setTitle] = useState('KLAR.GG Paid Key Drop');
   const [description, setDescription] = useState(
-    'Join our 48-hour Rob Run account giveaway! Your username appears live on the spinning wheel and the winner is chosen by our secure server-side CSPRNG.'
+    'Join our 48-hour KLAR.GG key giveaway! Win a paid KLAR.GG key for free. Your username appears live on the spinning wheel and the winner is chosen by our secure server-side CSPRNG.'
   );
   const [prizeDetails, setPrizeDetails] = useState(
-    'Verified Rob Run Account + Full Access Transfer'
+    'Paid KLAR.GG Key — delivered free to the winner'
   );
   const [durationHours, setDurationHours] = useState(48);
   const [creating, setCreating] = useState(false);

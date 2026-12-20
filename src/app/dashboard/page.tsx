@@ -252,7 +252,7 @@ export default function DashboardPage() {
                 Winner Claim Chat
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Contact the administrator directly to claim your Rob Run account prize.
+                Contact the administrator directly to claim your KLAR.GG key prize.
               </p>
             </div>
             {threads.length > 1 && (

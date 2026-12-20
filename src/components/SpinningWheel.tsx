@@ -460,7 +460,7 @@ export function SpinningWheel({
         <canvas
           ref={canvasRef}
           className="w-full h-full drop-shadow-[0_18px_45px_rgba(0,0,0,0.85)]"
-          aria-label="Live Rob Run Giveaway Spinning Wheel"
+          aria-label="Live KLAR.GG Key Giveaway Spinning Wheel"
         />
       </div>
 

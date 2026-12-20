@@ -31,7 +31,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="mt-3 text-sm text-slate-400 max-w-sm leading-relaxed">
-              Dedicated 48-hour Rob Run account giveaways. Every winner is drawn on the
+              Dedicated 48-hour giveaways of paid KLAR.GG keys — completely free. Every winner is drawn on the
               server with cryptographically secure randomness and protected by anti-cheat
               device verification.
             </p>
@@ -89,7 +89,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>© {new Date().getFullYear()} RunVault Giveaways. Not affiliated with Rob Run.</span>
+          <span>© {new Date().getFullYear()} RunVault Giveaways. Not affiliated with KLAR.GG.</span>
           <span className="font-mono">48H AUTOMATED DRAWS</span>
         </div>
       </div>

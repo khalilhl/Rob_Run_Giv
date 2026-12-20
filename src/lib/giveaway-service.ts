@@ -34,7 +34,7 @@ export function serializeGiveaway(g: IGiveaway | Record<string, unknown>): Seria
     id: doc._id.toString(),
     title: doc.title,
     description: doc.description,
-    prizeDetails: doc.prizeDetails || 'Verified Rob Run account delivered securely to the winner.',
+    prizeDetails: doc.prizeDetails || 'Paid KLAR.GG key delivered free to the winner.',
     startDate: new Date(doc.startDate).toISOString(),
     endDate: new Date(doc.endDate).toISOString(),
     status: doc.status,

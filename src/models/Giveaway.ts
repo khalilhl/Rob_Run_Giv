@@ -70,7 +70,7 @@ const GiveawaySchema = new Schema<IGiveaway>(
       type: String,
       trim: true,
       maxlength: 300,
-      default: 'Verified Rob Run account delivered securely to the winner.',
+      default: 'Paid KLAR.GG key delivered free to the winner.',
     },
     startDate: {
       type: Date,
