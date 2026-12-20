@@ -154,6 +154,7 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
 
   const [giveawayFilter, setGiveawayFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [userFilter, setUserFilter] = useState<'all' | 'active' | 'blocked'>('active');
 
   // Create giveaway form
   const [title, setTitle] = useState('KLAR.GG Paid Key Drop');
@@ -380,6 +381,11 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
   if (loading && !stats) {
     return <LoadingSpinner label="Loading admin command center..." />;
   }
+
+  const activeUsers = users.filter((u) => !u.isBlocked);
+  const blockedUsers = users.filter((u) => u.isBlocked);
+  const visibleUsers =
+    userFilter === 'blocked' ? blockedUsers : userFilter === 'active' ? activeUsers : users;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -785,9 +791,38 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
       {/* TAB: Users */}
       {tab === 'users' && (
         <div className="glass-card p-6 space-y-4">
-          <h2 className="font-display text-lg font-bold text-white">
-            Registered Users ({users.length})
-          </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-bold text-white">
+              {userFilter === 'blocked'
+                ? 'Blocked Accounts'
+                : userFilter === 'active'
+                  ? 'Active Accounts'
+                  : 'Registered Users'}{' '}
+              ({visibleUsers.length})
+            </h2>
+            <div className="flex items-center gap-1.5 text-xs">
+              {(
+                [
+                  { key: 'active', label: `Active (${activeUsers.length})` },
+                  { key: 'blocked', label: `Blocked (${blockedUsers.length})` },
+                  { key: 'all', label: `All (${users.length})` },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.key}
+                  onClick={() => setUserFilter(opt.key)}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg border font-mono uppercase text-[11px] transition',
+                    userFilter === opt.key
+                      ? 'border-neon-cyan/50 bg-cyan-500/15 text-cyan-200'
+                      : 'border-white/10 bg-white/5 text-slate-400 hover:text-slate-200'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
@@ -803,7 +838,16 @@ export function AdminClient({ adminUsername }: { adminUsername: string }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {users.map((u) => (
+                {visibleUsers.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="py-6 text-center text-slate-400">
+                      {userFilter === 'blocked'
+                        ? 'No blocked accounts.'
+                        : 'No accounts in this list.'}
+                    </td>
+                  </tr>
+                )}
+                {visibleUsers.map((u) => (
                   <tr key={u.id} className="hover:bg-white/[0.02]">
                     <td className="py-3 pr-4 font-semibold text-white">{u.username}</td>
                     <td className="py-3 pr-4 text-slate-300">{u.email}</td>

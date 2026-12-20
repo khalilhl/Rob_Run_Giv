@@ -58,12 +58,12 @@ export async function GET(req: NextRequest) {
       for (const uid of ip.userIds) allUserIds.add(uid.toString());
     }
 
-    const [hydratedUsers, flaggedUsers, recentEvents, flaggedParticipations] =
+    const [hydratedUsers, flaggedUsers, recentEvents, flaggedParticipations, blockedUsers] =
       await Promise.all([
         User.find({ _id: { $in: Array.from(allUserIds) } })
           .select('_id username email isFlagged flagReason isBlocked blockReason createdAt')
           .lean(),
-        User.find({ isFlagged: true })
+        User.find({ isFlagged: true, isBlocked: { $ne: true } })
           .select('_id username email flagReason isBlocked blockReason lastMaskedIp lastDeviceIdHash createdAt')
           .sort({ createdAt: -1 })
           .limit(50)
@@ -73,7 +73,10 @@ export async function GET(req: NextRequest) {
           .sort({ joinedAt: -1 })
           .limit(50)
           .lean(),
+        User.find({ isBlocked: true }).select('_id').lean(),
       ]);
+
+    const blockedUserIds = new Set(blockedUsers.map((u) => u._id.toString()));
 
     const userMap = new Map(
       hydratedUsers.map((u) => [
@@ -91,27 +94,40 @@ export async function GET(req: NextRequest) {
       ])
     );
 
-    return NextResponse.json({
-      multiAccountDevices: multiAccountDevices.map((d) => ({
+    type ClusterAccount = NonNullable<ReturnType<typeof userMap.get>>;
+
+    // Blocked accounts are already handled: hide them from review clusters so a
+    // fully-blocked device/IP disappears from the admin list.
+    const activeAccounts = (userIds: { toString: () => string }[]): ClusterAccount[] =>
+      userIds
+        .map((uid) => userMap.get(uid.toString()))
+        .filter((account): account is ClusterAccount => account !== undefined && !account.isBlocked);
+
+    const reviewDeviceClusters = multiAccountDevices
+      .map((d) => ({
         deviceIdHash: String(d._id),
         deviceHashShort: String(d._id).slice(0, 12),
-        accountCount: d.accountCount,
-        maskedIps: d.maskedIps,
+        maskedIps: d.maskedIps as string[],
         lastSeen: new Date(d.lastSeen).toISOString(),
-        accounts: d.userIds
-          .map((uid: { toString: () => string }) => userMap.get(uid.toString()))
-          .filter(Boolean),
-      })),
-      sharedIps: sharedIps.map((ip) => ({
+        accounts: activeAccounts(d.userIds as { toString: () => string }[]),
+      }))
+      .filter((d) => d.accounts.length >= 2)
+      .map((d) => ({ ...d, accountCount: d.accounts.length }));
+
+    const reviewSharedIps = sharedIps
+      .map((ip) => ({
         ipHash: String(ip._id),
         ipHashShort: String(ip._id).slice(0, 12),
-        maskedIp: ip.maskedIp || 'masked',
-        accountCount: ip.accountCount,
+        maskedIp: (ip.maskedIp as string) || 'masked',
         latestAccount: new Date(ip.latestAccount).toISOString(),
-        accounts: ip.userIds
-          .map((uid: { toString: () => string }) => userMap.get(uid.toString()))
-          .filter(Boolean),
-      })),
+        accounts: activeAccounts(ip.userIds as { toString: () => string }[]),
+      }))
+      .filter((ip) => ip.accounts.length >= 2)
+      .map((ip) => ({ ...ip, accountCount: ip.accounts.length }));
+
+    return NextResponse.json({
+      multiAccountDevices: reviewDeviceClusters,
+      sharedIps: reviewSharedIps,
       flaggedUsers: flaggedUsers.map((u) => ({
         id: u._id.toString(),
         username: u.username,
@@ -123,15 +139,17 @@ export async function GET(req: NextRequest) {
         deviceHashShort: u.lastDeviceIdHash ? u.lastDeviceIdHash.slice(0, 10) : '—',
         createdAt: new Date(u.createdAt).toISOString(),
       })),
-      flaggedParticipations: flaggedParticipations.map((p) => ({
-        id: p._id.toString(),
-        username: p.username,
-        giveawayId: p.giveawayId.toString(),
-        maskedIp: p.maskedIp || 'masked',
-        deviceHashShort: p.deviceIdHash.slice(0, 10),
-        flagReason: p.flagReason || '',
-        joinedAt: new Date(p.joinedAt).toISOString(),
-      })),
+      flaggedParticipations: flaggedParticipations
+        .filter((p) => !blockedUserIds.has(p.userId.toString()))
+        .map((p) => ({
+          id: p._id.toString(),
+          username: p.username,
+          giveawayId: p.giveawayId.toString(),
+          maskedIp: p.maskedIp || 'masked',
+          deviceHashShort: p.deviceIdHash.slice(0, 10),
+          flagReason: p.flagReason || '',
+          joinedAt: new Date(p.joinedAt).toISOString(),
+        })),
       events: recentEvents.map((e) => ({
         id: e._id.toString(),
         type: e.type,
