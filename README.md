@@ -7,6 +7,7 @@ A modern, full-stack **Next.js + TypeScript + Tailwind CSS + Framer Motion + Mon
 - **Secure Authentication** with `bcryptjs` password hashing (cost 12), `jose` HS256 JWT stored in `HttpOnly`, `SameSite=Lax`, `Secure` cookies, CSRF Origin checks, Zod input validation, and MongoDB operator injection protection.
 - **Anti-Multi-Account & Anti-Cheat System** with signed server-side device cookies, hashed device/IP storage (`Device` + `AntiCheatEvent` models), unique compound indexes (`{ userId, giveawayId }` and `{ deviceIdHash, giveawayId }`), shared IP flagging (never auto-banning legitimate households/schools), and rate limiting.
 - **Protected Admin Command Center** (`/admin`) to create 48-hour giveaways, manage participants, manually end & draw winners, review suspicious accounts, view multi-account device & shared IP clusters, flag/disqualify entries, and audit CSPRNG draw proofs.
+- **Discord Membership Gate** — users must join the configured Discord server before their entry is accepted. Real membership verification uses Discord OAuth2 (`identify guilds`) when `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` are set; otherwise it falls back to a manual "I joined the server" confirmation. Admins can also block/unblock accounts by device or IP cluster.
 
 ---
 
@@ -44,6 +45,13 @@ Required variables:
 - `CRON_SECRET` — Secret Bearer token protecting `/api/cron/process-giveaways`
 - `NEXT_PUBLIC_APP_URL` — `http://localhost:3000` locally or your production Vercel URL
 
+Optional Discord gate variables:
+- `NEXT_PUBLIC_DISCORD_INVITE_URL` — public invite link users must join (defaults to `https://discord.gg/qaysJzfzZ`)
+- `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` — enable real OAuth2 membership verification
+- `DISCORD_GUILD_ID` — required server ID (auto-detected from the invite link when omitted)
+- In the Discord Developer Portal, add `<NEXT_PUBLIC_APP_URL>/api/discord/callback` as an OAuth2 redirect URI.
+- Without OAuth credentials, the gate uses a manual "I joined the server" confirmation instead.
+
 ### 3. Seed Your First Admin Account & Initial 48h Giveaway
 Set `ADMIN_USERNAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `.env.local`, then run:
 ```bash
@@ -63,7 +71,7 @@ Open `http://localhost:3000`.
 
 | Model | Purpose | Key Indexes |
 | --- | --- | --- |
-| `User` | Registered accounts & roles (`user`/`admin`) | Unique `usernameLower`, unique `email`, `lastIpHash`, `lastDeviceIdHash` |
+| `User` | Registered accounts & roles (`user`/`admin`), Discord verification state | Unique `usernameLower`, unique `email`, `lastIpHash`, `lastDeviceIdHash`, `discordId` |
 | `Giveaway` | 48-hour giveaways, winner info & CSPRNG audit proof | `{ status, endDate }`, `createdAt` |
 | `Participation` | Entries linking users to giveaways | Unique `{ userId, giveawayId }`, unique partial `{ deviceIdHash, giveawayId }` (non-disqualified) |
 | `Device` | Privacy-conscious hashed device-to-user associations | Unique `{ deviceIdHash, userId }` |

@@ -18,6 +18,14 @@ export interface IUser extends Document {
   lastIpHash?: string;
   lastMaskedIp?: string;
   lastDeviceIdHash?: string;
+  discordId?: string;
+  discordUsername?: string;
+  discordGuildMember: boolean;
+  discordMembershipVerifiedAt?: Date | null;
+  discordJoinConfirmedAt?: Date | null;
+  discordAccessToken?: string;
+  discordRefreshToken?: string;
+  discordTokenExpiresAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -97,6 +105,41 @@ const UserSchema = new Schema<IUser>(
     lastDeviceIdHash: {
       type: String,
       index: true,
+    },
+    discordId: {
+      type: String,
+      index: true,
+      default: null,
+    },
+    discordUsername: {
+      type: String,
+      default: '',
+    },
+    discordGuildMember: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    discordMembershipVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+    // Used only when Discord OAuth is not configured (manual "I joined" confirmation).
+    discordJoinConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+    discordAccessToken: {
+      type: String,
+      select: false,
+    },
+    discordRefreshToken: {
+      type: String,
+      select: false,
+    },
+    discordTokenExpiresAt: {
+      type: Date,
+      default: null,
     },
   },
   {

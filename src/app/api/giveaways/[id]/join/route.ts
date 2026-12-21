@@ -12,6 +12,7 @@ import {
 } from '@/lib/anticheat';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { getBlockStatus, recordBlockedAttempt } from '@/lib/blocking';
+import { getDiscordGateStatus } from '@/lib/discord';
 import { verifyCsrfOrigin } from '@/lib/security';
 import { isValidObjectId } from '@/lib/utils';
 
@@ -98,6 +99,25 @@ export async function POST(
         { error: 'You have already joined this giveaway!' },
         { status: 409 }
       );
+    }
+
+    // Discord membership gate: users must be in the required server to enter.
+    if (user.role !== 'admin') {
+      const discord = await getDiscordGateStatus(user.id);
+      if (!discord.verified) {
+        return NextResponse.json(
+          {
+            error:
+              discord.mode === 'manual'
+                ? 'Join our Discord server and confirm your membership to enter this giveaway.'
+                : 'Join our Discord server and verify your membership to enter this giveaway.',
+            code: 'DISCORD_REQUIRED',
+            discordInviteUrl: discord.inviteUrl,
+            discordOAuthEnabled: discord.oauthEnabled,
+          },
+          { status: 403 }
+        );
+      }
     }
 
     // Run server-side anti-cheat checks (device uniqueness + shared IP flagging)

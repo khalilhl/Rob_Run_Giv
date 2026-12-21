@@ -16,15 +16,27 @@ import {
   ArrowRight,
   Zap,
   MessageSquare,
+  MessageCircle,
 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { WinnerChat, type ChatThreadSummary } from '@/components/WinnerChat';
+import {
+  DiscordGateModal,
+  DiscordStatusBadge,
+  useDiscordStatus,
+  type DiscordStatus,
+} from '@/components/DiscordGate';
 import { cn, formatDate } from '@/lib/utils';
 
 export default function DashboardPage() {
   const router = useRouter();
   const { user, participations, loading, refresh } = useAuth();
+  const {
+    status: discordStatus,
+    setStatus: setDiscordStatus,
+  } = useDiscordStatus(user?.id);
+  const [discordModalOpen, setDiscordModalOpen] = useState(false);
   const [threads, setThreads] = useState<ChatThreadSummary[]>([]);
   const [selectedGiveawayId, setSelectedGiveawayId] = useState<string | null>(null);
   const chatSectionRef = useRef<HTMLDivElement | null>(null);
@@ -163,6 +175,23 @@ export default function DashboardPage() {
                 {user.role}
               </span>
             </div>
+            <div className="rounded-xl bg-void/60 border border-white/10 p-3 space-y-2">
+              <div className="text-[11px] font-mono text-slate-500 uppercase flex items-center gap-1">
+                <MessageCircle className="w-3 h-3" /> Discord Access
+              </div>
+              {discordStatus ? (
+                <DiscordStatusBadge status={discordStatus} />
+              ) : (
+                <span className="text-xs text-slate-400">Loading…</span>
+              )}
+              <button
+                type="button"
+                onClick={() => setDiscordModalOpen(true)}
+                className="w-full rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3 py-1.5 text-xs text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+              >
+                {discordStatus?.verified ? 'Manage Discord' : 'Join & verify Discord'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -291,6 +320,16 @@ export default function DashboardPage() {
           />
         </div>
       )}
+
+      <DiscordGateModal
+        open={discordModalOpen}
+        status={discordStatus}
+        onClose={() => setDiscordModalOpen(false)}
+        onVerified={(next: DiscordStatus) => {
+          setDiscordStatus(next);
+          setDiscordModalOpen(false);
+        }}
+      />
     </div>
   );
 }

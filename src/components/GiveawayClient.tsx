@@ -18,11 +18,20 @@ import {
   Zap,
   Award,
   AlertTriangle,
+  MessageCircle,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SpinningWheel, type WheelParticipant } from './SpinningWheel';
 import { CountdownTimer } from './CountdownTimer';
 import { WinnerModal, type WinnerInfo } from './WinnerModal';
+import {
+  DEFAULT_DISCORD_INVITE,
+  DiscordGateModal,
+  DiscordStatusBadge,
+  useDiscordStatus,
+  type DiscordStatus,
+} from './DiscordGate';
 import { useAuth } from './AuthProvider';
 import { formatDate, getShortHash } from '@/lib/utils';
 import type { SerializedGiveaway } from '@/lib/giveaway-service';
@@ -56,6 +65,11 @@ export function GiveawayClient({
 }: GiveawayClientProps) {
   const router = useRouter();
   const { user, refresh: refreshAuth } = useAuth();
+  const {
+    status: discordStatus,
+    setStatus: setDiscordStatus,
+    refresh: refreshDiscord,
+  } = useDiscordStatus(user?.id);
 
   const [giveaway, setGiveaway] = useState<SerializedGiveaway | null>(initialGiveaway);
   const [participants, setParticipants] = useState<WheelParticipant[]>(initialParticipants);
@@ -69,6 +83,7 @@ export function GiveawayClient({
   const [spinTrigger, setSpinTrigger] = useState(0);
   const [winnerModalOpen, setWinnerModalOpen] = useState(false);
   const [winnerRevealed, setWinnerRevealed] = useState(false);
+  const [discordModalOpen, setDiscordModalOpen] = useState(false);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterSearch, setRosterSearch] = useState('');
 
@@ -135,6 +150,39 @@ export function GiveawayClient({
     }
   }, [user?.id, dbConfigMissing, refreshLiveData]);
 
+  // Surface the result of the Discord OAuth redirect (?discord=joined / not_member / error).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get('discord');
+    if (!result) return;
+
+    if (result === 'joined') {
+      toast.success('Discord verified! You can now enter giveaways.');
+      void refreshDiscord();
+    } else if (result === 'not_member') {
+      toast.error('You are not in our Discord server yet. Join it, then verify again.');
+      setDiscordModalOpen(true);
+      void refreshDiscord();
+    } else if (result === 'manual') {
+      toast.info('Join our Discord server, then confirm your membership to enter.');
+      setDiscordModalOpen(true);
+      void refreshDiscord();
+    } else if (result === 'error') {
+      toast.error('Discord verification failed. Please try again.');
+      setDiscordModalOpen(true);
+      void refreshDiscord();
+    }
+
+    params.delete('discord');
+    const query = params.toString();
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+    );
+  }, [refreshDiscord]);
+
   const handleJoin = async () => {
     if (!giveaway) {
       toast.error('There is no active giveaway right now.');
@@ -157,6 +205,12 @@ export function GiveawayClient({
       return;
     }
 
+    if (user.role !== 'admin' && discordStatus && !discordStatus.verified) {
+      toast.info('Join our Discord server to enter this giveaway.');
+      setDiscordModalOpen(true);
+      return;
+    }
+
     setJoining(true);
     try {
       const res = await fetch(`/api/giveaways/${giveaway.id}/join`, {
@@ -165,6 +219,12 @@ export function GiveawayClient({
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.code === 'DISCORD_REQUIRED') {
+          toast.error(data.error || 'Join our Discord server to enter this giveaway.');
+          setDiscordModalOpen(true);
+          void refreshDiscord();
+          return;
+        }
         if (data.error === 'You have already joined this giveaway!') {
           setHasJoined(true);
           toast.warning('You have already joined this giveaway!');
@@ -385,6 +445,51 @@ export function GiveawayClient({
                     Click to view draw proof & replay spin
                   </div>
                 </button>
+              )}
+
+              {/* Discord membership gate */}
+              {user && user.role !== 'admin' && isActive && discordStatus && (
+                discordStatus.verified ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/25 bg-emerald-500/5 px-3 py-2">
+                    <DiscordStatusBadge status={discordStatus} />
+                    <button
+                      type="button"
+                      onClick={() => setDiscordModalOpen(true)}
+                      className="text-[11px] text-slate-400 hover:text-white"
+                    >
+                      Manage
+                    </button>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-indigo-400/35 bg-indigo-500/10 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-indigo-200">
+                      <MessageCircle className="w-4 h-4" /> Join our Discord to enter
+                    </div>
+                    <p className="text-xs text-slate-300">
+                      Giveaway entries are reserved for members of our Discord server. Join it,
+                      then verify your membership to unlock the join button.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={discordStatus.inviteUrl || DEFAULT_DISCORD_INVITE}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/15 px-3 py-1.5 text-xs text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Join server
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setDiscordModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-500/25 transition-colors"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        {discordStatus.oauthEnabled ? 'Verify membership' : 'I joined'}
+                      </button>
+                    </div>
+                  </div>
+                )
               )}
 
               {/* Primary CTA */}
@@ -669,6 +774,17 @@ export function GiveawayClient({
         onReplay={() => {
           setWinnerModalOpen(false);
           setSpinTrigger((n) => n + 1);
+        }}
+      />
+
+      {/* Discord membership verification */}
+      <DiscordGateModal
+        open={discordModalOpen}
+        status={discordStatus}
+        onClose={() => setDiscordModalOpen(false)}
+        onVerified={(next: DiscordStatus) => {
+          setDiscordStatus(next);
+          setDiscordModalOpen(false);
         }}
       />
     </div>
